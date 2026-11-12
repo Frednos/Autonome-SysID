@@ -146,7 +146,57 @@ figure('Name', 'Validering: grey-box mot beste black-box');
 compare(trekkFra(val, offVal), sysB, sysBB, copt);
 legend('målt', 'grey-box B', ['black-box: ' kandidater{best, 1}]);
 
+%% 8. Figurer: grey-box mot beste black-box (lagres i figurer/)
+% Hver modell bruker sine egne offsets, og målt v vises urørt (NED).
+navnBB   = ['black-box (' kandidater{best, 1} ')'];
+offValBB  = finnOffset(val,  sysBB, zeros(1, numel(val.ExperimentName)),  N_ITER_BB, copt);
+offTestBB = finnOffset(test, sysBB, zeros(1, numel(test.ExperimentName)), N_ITER_BB, copt);
+
+plottSammenligning(val,  offVal,  offValBB,  sysB, sysBB, navnBB, copt, ...
+    'Validering (gruppe 3): målt v mot grey-box og black-box', fullfile('figurer', 'greybox_vs_blackbox_val.png'));
+plottSammenligning(test, offTest, offTestBB, sysB, sysBB, navnBB, copt, ...
+    'Test (gruppe 4): målt v mot grey-box og black-box', fullfile('figurer', 'greybox_vs_blackbox_test.png'));
+
+% Sprangrespons: v når r går fra 0 til 1 rad/s
+fig = figure('Name', 'Sprangrespons', 'Position', [100 100 700 420]);
+t = 0:0.02:12;
+plot(t, step(sysB, t), 'LineWidth', 1.6); hold on;
+plot(t, step(sysBB, t), 'LineWidth', 1.6);
+yline(dcgain(sysB), ':'); yline(dcgain(sysBB), ':');
+grid on; xlabel('tid [s]'); ylabel('v [m/s]');
+title('Sprangrespons: r fra 0 til 1 rad/s');
+legend(sprintf('grey-box: K_v = %.2f, T_v = %.2f s', getpvec(sysB)), ...
+       sprintf('%s: stasjonært %.2f', navnBB, dcgain(sysBB)), 'Location', 'northeast');
+exportgraphics(fig, fullfile('figurer', 'greybox_vs_blackbox_sprang.png'), 'Resolution', 150);
+
 %% Hjelpefunksjoner
+function plottSammenligning(data, offG, offBB, sysG, sysBB, navnBB, copt, tittel, fil)
+    % Ett delplott per segment: målt v, grey-box og black-box, med fit i tittelen.
+    [yG,  fitG]  = compare(trekkFra(data, offG),  sysG,  copt);
+    [yBB, fitBB] = compare(trekkFra(data, offBB), sysBB, copt);
+    ym = data.OutputData;
+    if ~iscell(ym), ym = {ym}; yG = {yG}; yBB = {yBB}; fitG = {fitG}; fitBB = {fitBB}; end
+    n = numel(ym);
+    kol = ceil(sqrt(n));  rad = ceil(n / kol);
+    fig = figure('Name', tittel, 'Position', [50 50 420 * kol, 260 * rad + 60]);
+    tl = tiledlayout(rad, kol, 'TileSpacing', 'compact', 'Padding', 'compact');
+    for i = 1:n
+        nexttile;
+        t = (0:numel(ym{i}) - 1)' * data.Ts{1};
+        plot(t, ym{i}, 'k', 'LineWidth', 0.8); hold on;
+        plot(t, yG{i}.OutputData  + offG(i),  'LineWidth', 1.4);
+        plot(t, yBB{i}.OutputData + offBB(i), 'LineWidth', 1.4);
+        grid on;
+        title(sprintf('%s   grey %.0f %% | black %.0f %%', data.ExperimentName{i}, fitG{i}, fitBB{i}), ...
+              'Interpreter', 'none', 'FontSize', 9);
+    end
+    xlabel(tl, 'tid [s]');  ylabel(tl, 'v [m/s]');
+    title(tl, tittel);
+    lg = legend({'målt', 'grey-box', navnBB}, 'Orientation', 'horizontal');
+    lg.Layout.Tile = 'south';
+    exportgraphics(fig, fil, 'Resolution', 150);
+end
+
 function [sys, off] = estimerMedOffset(data, estimer, nIter, copt)
     % Veksler mellom å estimere modellen og å oppdatere én offset per eksperiment.
     off = zeros(1, numel(data.ExperimentName));
