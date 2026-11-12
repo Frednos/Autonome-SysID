@@ -1,12 +1,3 @@
-"""Visualisering av USV-kjøringen 6. nov (gruppe 2) før sys-id av sway-modellen.
-
-Sway-modell (M2):  T_v * dv/dt + v = K_v * r
-Kolonner: x = øst [m], y = nord [m], u/v = surge/sway [m/s] (over grunn), r = yaw rate [rad/s].
-
-OBS fortegn: r i loggen er motsatt av d(heading)/dt (korrelasjon -1.0). Banen bekrefter at
-heading er riktig (kompass, med klokka positiv), så r > 0 betyr sving MOT klokka.
-Bestem én konvensjon (f.eks. r_ned = -r) før sys-id.
-"""
 import os
 import sys
 
