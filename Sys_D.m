@@ -39,8 +39,8 @@ fprintf('Svak:       %d segmenter (%s)\n', numel(svak.ExperimentName),  strjoin(
 % Hent ut ett enkelt segment slik:  d = getexp(train, 'g2_run1');
 
 %% 2. Se på dataene (v øverst, r nederst, ett vindu per sett)
-figure('Name', 'Trening');    plot(train);
-figure('Name', 'Validering'); plot(val);
+figure('Name', 'Training');    plot(train);
+figure('Name', 'Validation'); plot(val);
 figure('Name', 'Test');       plot(test);
 
 %% 3. Grey-box-modell: parametrene er K_v og T_v direkte (se swayModell nederst)
@@ -72,9 +72,9 @@ offTest = finnOffset(test, sysB, zeros(1, numel(test.ExperimentName)), N_ITER, c
 offSvak = finnOffset(svak, sysB, zeros(1, numel(svak.ExperimentName)), N_ITER, copt);
 
 %% 6. Sammenlign på alle settene (simulert utgang, NRMSE-fit i prosent)
-figure('Name', 'Validering: målt mot simulert (modell B)');
+figure('Name', 'Validation: measured vs simulated (model B)');
 compare(trekkFra(val, offVal), sysB, copt);
-figure('Name', 'Test: målt mot simulert (modell B)');
+figure('Name', 'Test: measured vs simulated (model B)');
 compare(trekkFra(test, offTest), sysB, copt);
 
 fprintf('\nFit (NRMSE %%) per segment:   A (uten offset)   B (med offset)   offset [m/s]\n');
@@ -100,18 +100,18 @@ ssOpt  = ssestOptions('InitialState', 'estimate', 'Display', 'off');
 
 % navn, antall frie parametre, estimeringsfunksjon
 kandidater = {
-    'tf: 1 pol, 1 nullpunkt',   3, @(d) tfest(d, 1, 1, tfOpt)
-    'tf: 2 poler',              3, @(d) tfest(d, 2, 0, tfOpt)
-    'tf: 2 poler, 1 nullpunkt', 4, @(d) tfest(d, 2, 1, tfOpt)
+    'tf: 1 pole, 1 zero',       3, @(d) tfest(d, 1, 1, tfOpt)
+    'tf: 2 poles',              3, @(d) tfest(d, 2, 0, tfOpt)
+    'tf: 2 poles, 1 zero',      4, @(d) tfest(d, 2, 1, tfOpt)
     'oe  [1 1 1]',              2, @(d) oe(d, [1 1 1], oeOpt)
     'oe  [2 2 1]',              4, @(d) oe(d, [2 2 1], oeOpt)
     'oe  [3 3 1]',              6, @(d) oe(d, [3 3 1], oeOpt)
     'arx [1 1 1]',              2, @(d) arx(d, [1 1 1], arxOpt)
     'arx [2 2 1]',              4, @(d) arx(d, [2 2 1], arxOpt)
     'arx [4 4 1]',              8, @(d) arx(d, [4 4 1], arxOpt)
-    'ss: orden 1',              2, @(d) ssest(d, 1, ssOpt)
-    'ss: orden 2',              4, @(d) ssest(d, 2, ssOpt)
-    'ss: orden 3',              6, @(d) ssest(d, 3, ssOpt)
+    'ss: order 1',              2, @(d) ssest(d, 1, ssOpt)
+    'ss: order 2',              4, @(d) ssest(d, 2, ssOpt)
+    'ss: order 3',              6, @(d) ssest(d, 3, ssOpt)
     };
 N_ITER_BB = 5;
 
@@ -142,9 +142,9 @@ fprintf('\nBeste black-box på validering: %s\n', kandidater{best, 1});
 fprintf('  stasjonær forsterkning %.3f m/rad,  tidskonstanter [s]: %s\n', dcgain(sysBB), mat2str(sort(-1 ./ real(p))', 2));
 
 % Samme valideringsdata (offset fra grey-box) for begge modellene i figuren
-figure('Name', 'Validering: grey-box mot beste black-box');
+figure('Name', 'Validation: grey-box vs best black-box');
 compare(trekkFra(val, offVal), sysB, sysBB, copt);
-legend('målt', 'grey-box B', ['black-box: ' kandidater{best, 1}]);
+legend('measured', 'grey-box B', ['black-box: ' kandidater{best, 1}]);
 
 %% 8. Figurer: grey-box mot beste black-box (lagres i figurer/)
 % Hver modell bruker sine egne offsets, og målt v vises urørt (NED).
@@ -153,20 +153,20 @@ offValBB  = finnOffset(val,  sysBB, zeros(1, numel(val.ExperimentName)),  N_ITER
 offTestBB = finnOffset(test, sysBB, zeros(1, numel(test.ExperimentName)), N_ITER_BB, copt);
 
 plottSammenligning(val,  offVal,  offValBB,  sysB, sysBB, navnBB, copt, ...
-    'Validering (gruppe 3): målt v mot grey-box og black-box', fullfile('figurer', 'greybox_vs_blackbox_val.png'));
+    'Validation (group 3): measured v vs grey-box and black-box', fullfile('figurer', 'greybox_vs_blackbox_val.png'));
 plottSammenligning(test, offTest, offTestBB, sysB, sysBB, navnBB, copt, ...
-    'Test (gruppe 4): målt v mot grey-box og black-box', fullfile('figurer', 'greybox_vs_blackbox_test.png'));
+    'Test (group 4): measured v vs grey-box and black-box', fullfile('figurer', 'greybox_vs_blackbox_test.png'));
 
 % Sprangrespons: v når r går fra 0 til 1 rad/s
-fig = figure('Name', 'Sprangrespons', 'Position', [100 100 700 420]);
+fig = figure('Name', 'Step response', 'Position', [100 100 700 420]);
 t = 0:0.02:12;
 plot(t, step(sysB, t), 'LineWidth', 1.6); hold on;
 plot(t, step(sysBB, t), 'LineWidth', 1.6);
 yline(dcgain(sysB), ':'); yline(dcgain(sysBB), ':');
-grid on; xlabel('tid [s]'); ylabel('v [m/s]');
-title('Sprangrespons: r fra 0 til 1 rad/s');
+grid on; xlabel('time [s]'); ylabel('v [m/s]');
+title('Step response: r from 0 to 1 rad/s');
 legend(sprintf('grey-box: K_v = %.2f, T_v = %.2f s', getpvec(sysB)), ...
-       sprintf('%s: stasjonært %.2f', navnBB, dcgain(sysBB)), 'Location', 'northeast');
+       sprintf('%s: steady state %.2f', navnBB, dcgain(sysBB)), 'Location', 'northeast');
 exportgraphics(fig, fullfile('figurer', 'greybox_vs_blackbox_sprang.png'), 'Resolution', 150);
 
 %% Hjelpefunksjoner
@@ -190,9 +190,9 @@ function plottSammenligning(data, offG, offBB, sysG, sysBB, navnBB, copt, tittel
         title(sprintf('%s   grey %.0f %% | black %.0f %%', data.ExperimentName{i}, fitG{i}, fitBB{i}), ...
               'Interpreter', 'none', 'FontSize', 9);
     end
-    xlabel(tl, 'tid [s]');  ylabel(tl, 'v [m/s]');
+    xlabel(tl, 'time [s]');  ylabel(tl, 'v [m/s]');
     title(tl, tittel);
-    lg = legend({'målt', 'grey-box', navnBB}, 'Orientation', 'horizontal');
+    lg = legend({'measured', 'grey-box', navnBB}, 'Orientation', 'horizontal');
     lg.Layout.Tile = 'south';
     exportgraphics(fig, fil, 'Resolution', 150);
 end

@@ -99,7 +99,7 @@ for sett, liste in deler.items():
 
 # ---------- Figur: hva havnet hvor ----------
 farge = {'train': 'C0', 'val': 'C1', 'test': 'C2', 'svak': 'C4'}
-navn_sett = {'train': 'trening', 'val': 'validering', 'test': 'test', 'svak': 'svak (lite r)'}
+navn_sett = {'train': 'training', 'val': 'validation', 'test': 'test', 'svak': 'weak (little r)'}
 grupper = [g for kilder in SPLITT.values() for _, g, _ in kilder]
 fig, ax = plt.subplots(len(grupper), 2, figsize=(16, 2.4 * len(grupper)), squeeze=False)
 for rad, gruppe in zip(ax, grupper):
@@ -112,10 +112,10 @@ for rad, gruppe in zip(ax, grupper):
         a.set_ylabel(f'{gruppe}: {kol} [{"rad/s" if kol == "r" else "m/s"}]')
         a.grid(alpha=0.3)
 ax[0, 0].legend(handles=[plt.Line2D([], [], color=c, label=navn_sett[s]) for s, c in farge.items()]
-                + [plt.Line2D([], [], color='0.8', label='ikke brukt')], ncol=5, fontsize=8, loc='lower right')
+                + [plt.Line2D([], [], color='0.8', label='not used')], ncol=5, fontsize=8, loc='lower right')
 for a in ax[-1]:
-    a.set_xlabel('t [s] fra start av filen')
-fig.suptitle('Splitt av data: yaw rate r (venstre) og sway v (høyre) per gruppe', y=0.995)
+    a.set_xlabel('t [s] from start of file')
+fig.suptitle('Data split: yaw rate r (left) and sway v (right) per group', y=0.995)
 fig.tight_layout()
 fig.savefig('figurer/split.png', dpi=120)
 print('Figur: figurer/split.png')
